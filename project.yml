@@ -50,13 +50,10 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.demo
       PRODUCT_NAME: V2rayNDemo
-      INFOPLIST_KEY_CFBundleDisplayName: V2rayN Demo
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEMO_BUILD"
       CURRENT_PROJECT_VERSION: 1
       MARKETING_VERSION: "1.0.0"
-    scheme:
-      testTargets:
-        - V2rayNTests
+    scheme: {}
   PacketTunnel:
     type: app-extension
     platform: iOS
@@ -76,9 +73,13 @@ targets:
   V2rayNTests:
     type: bundle.unit-test
     platform: iOS
+    # Self-contained: compile the files under test directly into the test bundle
+    # instead of hosting V2rayNDemo. No TEST_HOST => no host-app Info.plist conflict.
     sources:
       - Tests/V2rayNTests
-    dependencies:
-      - target: V2rayNDemo
+      - V2rayN/Models/ProxyNode.swift
+      - V2rayN/Services/SubscriptionParser.swift
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.tests
+      GENERATE_INFOPLIST_FILE: YES
+    scheme: {}

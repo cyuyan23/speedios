@@ -1,5 +1,4 @@
 import XCTest
-@testable import V2rayNDemo
 
 final class SubscriptionParserTests: XCTestCase {
 
