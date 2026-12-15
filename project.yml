@@ -1,0 +1,83 @@
+name: V2rayN
+options:
+  bundleIdPrefix: com.v2rayn
+  deploymentTarget:
+    iOS: "16.0"
+  generateEmptyDirectories: true
+settings:
+  SWIFT_VERSION: "5.9"
+  TARGETED_DEVICE_FAMILY: "1,2"
+  CODE_SIGN_STYLE: Automatic
+targets:
+  V2rayN:
+    type: application
+    platform: iOS
+    sources:
+      - V2rayN/App
+      - V2rayN/Models
+      - V2rayN/Services
+      - V2rayN/Views
+      - Shared
+    resources:
+      - V2rayN/Resources/Assets.xcassets
+    infoPlist:
+      path: V2rayN/Info.plist
+    entitlements:
+      path: V2rayN/V2rayN.entitlements
+    dependencies:
+      - target: PacketTunnel
+        embed: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios
+      PRODUCT_NAME: V2rayN
+      DISPLAY_NAME: V2rayN
+      CURRENT_PROJECT_VERSION: 1
+      MARKETING_VERSION: "1.0.0"
+    scheme: {}
+  V2rayNDemo:
+    type: application
+    platform: iOS
+    sources:
+      - V2rayN/App
+      - V2rayN/Models
+      - V2rayN/Services
+      - V2rayN/Views
+      - Shared
+    resources:
+      - V2rayN/Resources/Assets.xcassets
+    infoPlist:
+      path: V2rayN/Info.plist
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.demo
+      PRODUCT_NAME: V2rayNDemo
+      INFOPLIST_KEY_CFBundleDisplayName: V2rayN Demo
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEMO_BUILD"
+      CURRENT_PROJECT_VERSION: 1
+      MARKETING_VERSION: "1.0.0"
+    scheme: {}
+  PacketTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - PacketTunnel
+      - Shared
+    infoPlist:
+      path: PacketTunnel/Info.plist
+    entitlements:
+      path: PacketTunnel/PacketTunnel.entitlements
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.PacketTunnel
+      PRODUCT_NAME: PacketTunnel
+      CURRENT_PROJECT_VERSION: 1
+      MARKETING_VERSION: "1.0.0"
+    scheme: {}
+  V2rayNTests:
+    type: unit-test
+    platform: iOS
+    sources:
+      - Tests/V2rayNTests
+    dependencies:
+      - target: V2rayN
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.tests
+    scheme: {}

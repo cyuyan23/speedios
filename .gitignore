@@ -1,0 +1,6 @@
+build/
+*.xcarchive
+*.ipa
+V2rayN.xcodeproj/
+.DS_Store
+.workbuddy/
