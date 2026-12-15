@@ -26,6 +26,13 @@ jobs:
       - name: Show generated schemes
         run: xcodebuild -list -project V2rayN.xcodeproj
 
+      - name: Inspect Info.plist build settings
+        run: |
+          echo "=== pbxproj INFOPLIST refs ==="
+          grep -nE 'INFOPLIST_FILE|GENERATE_INFOPLIST_FILE|INFOPLIST_KEY_' V2rayN.xcodeproj/project.pbxproj || true
+          echo "=== resolved build settings ==="
+          xcodebuild -project V2rayN.xcodeproj -target V2rayNDemo -showBuildSettings 2>/dev/null | grep -E 'INFOPLIST|GENERATE_INFOPLIST|PRODUCT_NAME' || true
+
       - name: Build Demo app for Simulator (compile check)
         run: |
           status=0

@@ -20,8 +20,6 @@ targets:
       - Shared
     resources:
       - V2rayN/Resources/Assets.xcassets
-    infoPlist:
-      path: V2rayN/Info.plist
     entitlements:
       path: V2rayN/V2rayN.entitlements
     dependencies:
@@ -29,9 +27,14 @@ targets:
         embed: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios
-      GENERATE_INFOPLIST_FILE: "NO"
       PRODUCT_NAME: V2rayN
-      DISPLAY_NAME: V2rayN
+      # Let Xcode generate Info.plist. Mixing an explicit INFOPLIST_FILE with
+      # Xcode's generated plist makes the build system treat the product
+      # V2rayN.app/Info.plist as a missing build input (exit code 65).
+      GENERATE_INFOPLIST_FILE: "YES"
+      INFOPLIST_KEY_CFBundleDisplayName: V2rayN
+      INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
       CURRENT_PROJECT_VERSION: 1
       MARKETING_VERSION: "1.0.0"
     scheme: {}
@@ -46,12 +49,13 @@ targets:
       - Shared
     resources:
       - V2rayN/Resources/Assets.xcassets
-    infoPlist:
-      path: V2rayN/Info.plist
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.demo
-      GENERATE_INFOPLIST_FILE: "NO"
       PRODUCT_NAME: V2rayNDemo
+      GENERATE_INFOPLIST_FILE: "YES"
+      INFOPLIST_KEY_CFBundleDisplayName: "V2rayN Demo"
+      INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEMO_BUILD"
       CURRENT_PROJECT_VERSION: 1
       MARKETING_VERSION: "1.0.0"
@@ -75,13 +79,13 @@ targets:
   V2rayNTests:
     type: bundle.unit-test
     platform: iOS
-    # Self-contained: compile the files under test directly into the test bundle
-    # instead of hosting V2rayNDemo. No TEST_HOST => no host-app Info.plist conflict.
+    # Self-contained: compile the files under test directly into the test bundle.
+    # CI runs the SwiftPM tests (Package.swift) instead of xcodebuild test.
     sources:
       - Tests/V2rayNTests
       - V2rayN/Models/ProxyNode.swift
       - V2rayN/Services/SubscriptionParser.swift
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.tests
-      GENERATE_INFOPLIST_FILE: YES
+      GENERATE_INFOPLIST_FILE: "YES"
     scheme: {}
