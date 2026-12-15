@@ -54,7 +54,9 @@ targets:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEMO_BUILD"
       CURRENT_PROJECT_VERSION: 1
       MARKETING_VERSION: "1.0.0"
-    scheme: {}
+    scheme:
+      testTargets:
+        - V2rayNTests
   PacketTunnel:
     type: app-extension
     platform: iOS
@@ -72,7 +74,7 @@ targets:
       MARKETING_VERSION: "1.0.0"
     scheme: {}
   V2rayNTests:
-    type: unit-test
+    type: bundle.unit-test
     platform: iOS
     sources:
       - Tests/V2rayNTests
@@ -80,4 +82,3 @@ targets:
       - target: V2rayNDemo
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.tests
-    scheme: {}

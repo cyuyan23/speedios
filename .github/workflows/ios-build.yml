@@ -45,7 +45,7 @@ jobs:
           fi
           xcodebuild test \
             -project V2rayN.xcodeproj \
-            -scheme V2rayNTests \
+            -scheme V2rayNDemo \
             -configuration Debug \
             -destination "id=$SIM_ID" \
             CODE_SIGNING_ALLOWED=NO
