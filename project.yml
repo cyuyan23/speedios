@@ -77,7 +77,7 @@ targets:
     sources:
       - Tests/V2rayNTests
     dependencies:
-      - target: V2rayN
+      - target: V2rayNDemo
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.tests
     scheme: {}

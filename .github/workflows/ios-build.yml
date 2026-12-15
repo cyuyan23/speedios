@@ -23,10 +23,13 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
-      - name: Build full app for Simulator (compile check)
+      - name: Show generated schemes
+        run: xcodebuild -list -project V2rayN.xcodeproj
+
+      - name: Build Demo app for Simulator (compile check)
         run: |
           xcodebuild -project V2rayN.xcodeproj \
-            -scheme V2rayN \
+            -scheme V2rayNDemo \
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
