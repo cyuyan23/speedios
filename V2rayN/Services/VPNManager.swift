@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 #if !DEMO_BUILD
 import NetworkExtension
 #endif

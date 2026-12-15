@@ -34,7 +34,11 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build > /tmp/build.log 2>&1
+          status=$?
+          grep -E 'error:' /tmp/build.log | while IFS= read -r line; do echo "::error::$line"; done || true
+          grep -E 'warning:' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::warning::$line"; done || true
+          exit $status
 
       - name: Run parser unit tests
         run: |
@@ -48,7 +52,10 @@ jobs:
             -scheme V2rayNDemo \
             -configuration Debug \
             -destination "id=$SIM_ID" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO > /tmp/test.log 2>&1
+          status=$?
+          grep -E 'error:|failed|passed|FAILED|error ' /tmp/test.log | tail -40 || true
+          exit $status
 
       - name: Archive unsigned Demo app
         run: |
@@ -59,7 +66,10 @@ jobs:
             -archivePath "$PWD/build/V2rayNDemo.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            archive
+            archive > /tmp/archive.log 2>&1
+          status=$?
+          grep -E 'error:' /tmp/archive.log | while IFS= read -r line; do echo "::error::$line"; done || true
+          exit $status
           mkdir -p build/ipa/Payload
           cp -R build/V2rayNDemo.xcarchive/Products/Applications/V2rayNDemo.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../V2rayNDemo-unsigned.ipa Payload)
