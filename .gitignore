@@ -1,4 +1,5 @@
 build/
+.build/
 *.xcarchive
 *.ipa
 V2rayN.xcodeproj/

@@ -29,6 +29,7 @@ targets:
         embed: true
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios
+      GENERATE_INFOPLIST_FILE: "NO"
       PRODUCT_NAME: V2rayN
       DISPLAY_NAME: V2rayN
       CURRENT_PROJECT_VERSION: 1
@@ -49,6 +50,7 @@ targets:
       path: V2rayN/Info.plist
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.v2rayn.ios.demo
+      GENERATE_INFOPLIST_FILE: "NO"
       PRODUCT_NAME: V2rayNDemo
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEMO_BUILD"
       CURRENT_PROJECT_VERSION: 1
