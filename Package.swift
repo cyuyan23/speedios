@@ -17,7 +17,9 @@ let package = Package(
             path: ".",
             sources: [
                 "V2rayN/Models/ProxyNode.swift",
-                "V2rayN/Services/SubscriptionParser.swift"
+                "V2rayN/Services/SubscriptionParser.swift",
+                "Shared/Constants.swift",
+                "PacketTunnel/XrayConfigBuilder.swift"
             ]
         ),
         .testTarget(

@@ -49,6 +49,26 @@ jobs:
           grep -E 'error:' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done || true
           exit $status
 
+      # Non-blocking sanity check for the full app + Packet Tunnel extension.
+      # Signing/entitlements are only resolved on a real Mac with a paid account,
+      # so a failure here is reported as a warning and never blocks the IPA.
+      - name: Build full app + extension (compile check, non-blocking)
+        continue-on-error: true
+        run: |
+          status=0
+          xcodebuild -project V2rayN.xcodeproj \
+            -scheme V2rayN \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build > /tmp/full.log 2>&1 || status=$?
+          echo "full build exit code: $status"
+          echo "===== full build diagnostics (last 60 lines) ====="
+          tail -60 /tmp/full.log || true
+          grep -E 'error:' /tmp/full.log | head -20 | while IFS= read -r line; do echo "::warning::$line"; done || true
+          exit $status
+
       # Parser sources only depend on Foundation, so SwiftPM runs these tests
       # natively on macOS — no simulator, no TEST_HOST, no Info.plist build input.
       - name: Run parser unit tests (SwiftPM)

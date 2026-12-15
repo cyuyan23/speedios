@@ -6,9 +6,12 @@
 2. **更新订阅**：拉取订阅内容，自动识别 base64 或明文，解析 VMess / VLESS / Trojan / Shadowsocks 节点。
 3. **选择节点开启加速**：节点列表、搜索、延迟测试、单选，并通过 `NETunnelProviderManager` 启动/停止 Packet Tunnel。
 
-> ⚠️ **重要说明**：本仓库提供的是完整 App 骨架 + 隧道协议接线 + 安全的演示核心（`MockCoreProxy`）。  
-> iOS 上真正转发 VMess/VLESS/Trojan/SS 流量需要把 **xray-core / libxray 的 iOS framework** 接进 `PacketTunnel/XrayCoreProxy.swift`，并向 Apple 申请 Network Extension 权限。演示核心不会转发流量；默认开启的“演示模式”也不会接管系统默认路由，避免设备断网。  
-> 只有 Windows 笔记本也能开发：见下方「只有 Windows 笔记本怎么办」，用云端 macOS 编译 + 免费 Apple ID 侧载 Demo 版先验证功能。
+> ⚠️ **重要说明（务必先读）**：`V2rayNDemo`（云端构建出的 IPA）是**可侧载演示版**，它的“连接成功”是 `VPNManager` 里 `DEMO_BUILD` 分支的**本地状态模拟**，不会调用 `NETunnelProviderManager.saveToPreferences`，因此：
+> - 手机「设置 → 通用 → VPN 与设备管理」里**不会出现任何 VPN 配置**；
+> - **不会有任何流量被代理/加速**。这是预期行为，不是 bug。
+>
+> 真正加速必须用完整版 target `V2rayN` + `PacketTunnel` 扩展，并且绕不开三样外部条件：付费 Apple Developer Program、Apple 批准的 Network Extension（Packet Tunnel Provider）权限、以及 `libxray.xcframework` + tun2socks。详见下方「真实加速落地清单」。  
+> 只有 Windows 笔记本也能开发：见「只有 Windows 笔记本怎么办」，用云端 macOS 编译 + 免费 Apple ID 侧载 Demo 版先验证功能。
 
 ---
 
@@ -17,6 +20,7 @@
 ```
 .
 ├── project.yml                     # xcodegen 工程定义（App + Demo + PacketTunnel + Tests）
+├── Package.swift                   # SwiftPM：纯逻辑单测（解析器 + xray 配置生成）
 ├── .github/workflows/ios-build.yml # 云端 macOS 编译 + 测试 + 产出未签名 IPA
 ├── Shared/
 │   ├── Constants.swift             # Bundle ID / App Group / 隧道地址等常量
@@ -34,10 +38,12 @@
 │   │   └── LatencyTester.swift     # TCP 握手延迟测量
 │   └── Views/                      # 订阅、节点、设置页面
 ├── PacketTunnel/
-│   ├── PacketTunnelProvider.swift  # NEPacketTunnelProvider 入口
-│   ├── CoreProxy.swift             # 核心代理协议 + Mock 实现 + 工厂
-│   └── XrayCoreProxy.swift         # 真实核心接入点（TODO）
-└── Tests/V2rayNTests/              # 解析器单元测试
+│   ├── PacketTunnelProvider.swift  # NEPacketTunnelProvider 入口、路由/DNS/包读取
+│   ├── CoreProxy.swift             # 核心协议 + LibXrayRuntime 注册机制 + Mock + 工厂
+│   ├── XrayConfigBuilder.swift     # 由节点配置生成完整 xray v5 JSON（四种协议）
+│   └── XrayCoreProxy.swift         # 真实核心：生成 config、启停、转发 IP 包
+├── Tests/V2rayNTests/              # Xcode 侧解析器单元测试
+└── Tests/ParserTests/              # SwiftPM 单测（CI 实际执行）
 ```
 
 ---
@@ -53,7 +59,8 @@
 1. 把本目录推到 GitHub 仓库（公开仓库的 macOS runner 免费且不限分钟；私有仓库按 GitHub Actions 额度计费，免费账户约每月 193 分钟 macOS 运行时间，单次构建通常几分钟）。
 2. push 后自动触发 `.github/workflows/ios-build.yml`，它会：
    - 用 `xcodegen` 生成工程；
-   - 编译完整 App 做校验、跑订阅解析单元测试；
+   - 编译校验 `V2rayNDemo`，并非阻塞地校验完整版 `V2rayN` + `PacketTunnel`；
+   - 用 SwiftPM 跑订阅解析与 xray 配置生成单元测试；
    - 归档 **V2rayNDemo**（不含 Packet Tunnel、不含任何受限 entitlement）；
    - 产出未签名 `V2rayNDemo-unsigned.ipa` 作为 Artifact。
 3. Windows 安装 **AltServer**（AltStore 桌面端）或 **Sideloadly**，登录你的**免费 Apple ID**，用数据线把 IPA 重新签名并安装到 iPhone。
@@ -90,18 +97,38 @@ open V2rayN.xcodeproj
 
 ---
 
-## 接入真实代理核心
+## 真实加速落地清单
 
-1. 获取/编译 `libxray.xcframework`（来自 xray-core 的 mobile bindings）。
-2. 把 framework 添加到 `PacketTunnel` target 的 **Frameworks, Libraries, and Embedded Content**。
-3. 在 `PacketTunnel/XrayCoreProxy.swift` 中实现：
-   - `start()`：根据 `configuration` 生成 JSON 配置并启动核心；
-   - `stop()`：停止核心；
-   - `handle(ipPackets:protocols:)`：把 tun 数据包交给 tun2socks/lwip 栈。
-4. 在 `CoreProxyFactory.make(configuration:)` 中返回 `XrayCoreProxy(configuration:)`。
-5. 在 App“设置”页关闭“演示模式”，此时隧道会安装默认路由 (`0.0.0.0/0`) 并接管 DNS。
+### 代码侧已经就绪（本仓库已完成，可直接用）
 
-节点配置通过 `NETunnelProviderProtocol.providerConfiguration` 传递，字段见 `ProxyNode.providerConfiguration`：
+| 环节 | 实现 |
+|---|---|
+| 节点配置传给扩展 | `VPNManager` 写 `NETunnelProviderProtocol.providerConfiguration` 并调用 `startVPNTunnel(options:)`；扩展同时从 `protocolConfiguration` 与 `options` 合并读取 |
+| 由节点生成 xray 配置 | `XrayConfigBuilder`：完整 xray v5 JSON，含 socks inbound、四种协议 outbound、streamSettings（tls/ws/grpc/h2/sni/host/path）、routing 规则；写入 App Group 容器 |
+| 隧道路由与 DNS | `PacketTunnelProvider`：`fullTunnel` 时安装 `NEIPv4Route.default()`、DNS、MTU 1400，并从 `packetFlow` 持续读包 |
+| 代理核心接线 | `XrayCoreProxy`：生成并持久化 config、启停 `LibXrayRuntime`、把每个 IP 包交给 tun2socks |
+| 自动切换 | `CoreProxyFactory` 检测到已注册的 `LibXrayRuntime` 就自动用 `XrayCoreProxy`，否则回退到 `MockCoreProxy`（不会断网） |
+| 单元测试覆盖 | `Tests/ParserTests` 在 CI 用 SwiftPM 验证四种协议解析 + xray JSON 生成 |
+
+### 还缺的三样（代码之外，无法由这台 Windows 笔记本或免费 Apple ID 提供）
+
+1. **付费 Apple Developer Program（$99/年）** + 向 Apple 申请 `com.apple.developer.networking.networkextension` 的 Packet Tunnel Provider 权限。免费个人团队签名时该 entitlement 会直接失效，扩展无法加载。
+2. **macOS + Xcode 签名环境**（云端 Mac 租赁或借一台 Mac），且必须**真机**运行（Network Extension 不支持模拟器）。
+3. **`libxray.xcframework` + tun2socks 组件**（xray-core mobile bindings，或自带 tun2socks 的封装）。
+
+### 拿到以上条件后的操作步骤
+
+1. 把 `libxray.xcframework`（及 tun2socks 依赖）拖进 `PacketTunnel` target 的 **Frameworks, Libraries, and Embedded Content**。
+2. 新建一个实现 `LibXrayRuntime` 的类（在 `PacketTunnel/` 下），三个方法对应你的框架 API：
+   - `start(configPath:socksPort:)`：用生成的 JSON 启动 xray，并启动 tun2socks 连到 `127.0.0.1:1080`；
+   - `stop()`：停止核心与 tun2socks；
+   - `feed(ipPacket:)`：把 `packetFlow` 读到的 IP 包喂给 tun2socks。
+3. 在扩展启动处注册一次：`LibXrayRuntimeRegistry.register(YourRuntime())`。**不需要改工厂**，它会自动切到 `XrayCoreProxy`。
+4. Xcode 里给 `V2rayN` 与 `PacketTunnel` 配好 Team、Packet Tunnel Provider 与 App Groups（`group.com.v2rayn.ios`），选择 `V2rayN` scheme 真机运行。
+5. 首次连接会弹**系统 VPN 授权框**，同意后配置才会出现在「设置 → 通用 → VPN 与设备管理」。
+6. 在 App「设置」页**关闭“演示模式”**，此时隧道才安装默认路由并接管 DNS，流量才会真正走代理。
+
+节点配置字段见 `ProxyNode.providerConfiguration`：
 `address`、`port`、`protocol`、`uuid`、`password`、`cipher`、`alterId`、`network`、`tls`、`sni`、`host`、`path`、`flow`、`fullTunnel`。
 
 ---
@@ -130,9 +157,12 @@ ss://base64(method:password)@host:port#名称
 | 节点列表、搜索、单选、复制分享链接 | ✅ |
 | TCP 延迟测试 | ✅ |
 | 启动/停止 Packet Tunnel、状态同步 | ✅（完整版） |
+| 隧道路由/DNS/包读取、节点配置传给扩展 | ✅（完整版） |
+| 生成完整 xray v5 JSON 配置（四种协议） | ✅ 并有单测覆盖 |
+| 代理核心接线（可注册 LibXrayRuntime） | ✅ 代码就绪 |
 | Demo 版连接状态模拟、免费 Apple ID 侧载 | ✅ |
-| 真实 VMess/VLESS/Trojan/SS 流量转发 | ❌ 需接入 libxray |
-| 应用商店分发权限 | ❌ 需向 Apple 申请 |
+| 真实 VMess/VLESS/Trojan/SS 流量转发 | ❌ 需 libxray + tun2socks 二进制 |
+| Network Extension 权限 / 应用商店分发 | ❌ 需付费账号 + Apple 审批 |
 
 ---
 

@@ -7,7 +7,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var isReadingPackets = false
 
     override func startTunnel(options: [String: Any]?, completionHandler: @escaping (Error?) -> Void) {
-        let configuration = options ?? [:]
+        // The node config is persisted in NETunnelProviderProtocol.providerConfiguration.
+        // startVPNTunnel(options:) also passes it; merge both so the extension always
+        // has the selected node regardless of how the tunnel was started.
+        var configuration = (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration ?? [:]
+        if let options { configuration.merge(options) { _, new in new } }
+
         let fullTunnel = configuration["fullTunnel"] as? Bool ?? false
         let remoteAddress = configuration["address"] as? String ?? "127.0.0.1"
 
@@ -17,12 +22,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             subnetMasks: [AppConstants.tunnelSubnetMask]
         )
         // Demo mode installs no routes, so system traffic keeps its normal path.
+        // With demo mode OFF, the default route + DNS are handed to the tunnel,
+        // which is what actually makes traffic go through the proxy core.
         ipv4.includedRoutes = fullTunnel ? [NEIPv4Route.default()] : []
         ipv4.excludedRoutes = []
         settings.ipv4Settings = ipv4
+        settings.mtu = NSNumber(value: 1400)
 
         if fullTunnel {
-            settings.dnsSettings = NEDNSSettings(servers: AppConstants.dnsServers)
+            let dns = NEDNSSettings(servers: AppConstants.dnsServers)
+            dns.matchDomains = [""]
+            settings.dnsSettings = dns
         }
 
         let proxyCore = CoreProxyFactory.make(configuration: configuration)

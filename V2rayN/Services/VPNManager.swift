@@ -80,7 +80,10 @@ final class VPNManager: ObservableObject {
         manager = reloaded.first { providerIdentifier(of: $0) == AppConstants.providerBundleIdentifier } ?? target
 
         do {
-            try manager?.connection.startVPNTunnel()
+            // `options` is handed to NEPacketTunnelProvider.startTunnel(options:).
+            // Pass the node config so the extension can build its xray config even
+            // before it reads protocolConfiguration.
+            try manager?.connection.startVPNTunnel(options: configuration)
         } catch {
             lastError = error.localizedDescription
             throw error

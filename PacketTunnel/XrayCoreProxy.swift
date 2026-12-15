@@ -1,33 +1,63 @@
 import Foundation
 
-/// Integration point for an xray-core / libxray iOS framework.
+/// Full integration path for a real xray-core / libxray framework.
 ///
-/// To enable real acceleration:
-/// 1. Add `libxray.xcframework` (built from xray-core mobile bindings) to the
-///    PacketTunnel target.
-/// 2. Implement the three methods below using the framework's API. A typical
-///    flow is: write a JSON config to the App Group container, call
-///    `startV2ray(configPath)`, then feed `ipPackets` into the tun2socks layer.
-/// 3. In `CoreProxyFactory.make(configuration:)`, return `XrayCoreProxy`.
-/// 4. Turn off demo mode in the app so the tunnel installs a default route.
+/// What this class already does:
+///  - builds a complete xray v5 JSON config from the selected node,
+///  - writes it into the App Group container (shared with the app),
+///  - starts/stops the registered `LibXrayRuntime`,
+///  - forwards every IP packet from `packetFlow` into the tun2socks stack.
+///
+/// What you still have to supply (see README "真实加速落地清单"):
+///  - `libxray.xcframework` + a tun2socks component, linked into PacketTunnel,
+///  - an object conforming to `LibXrayRuntime` registered at startup.
 final class XrayCoreProxy: CoreProxy {
+
     private let configuration: [String: Any]
+    private var configFileURL: URL?
+    private var runtime: LibXrayRuntime?
+    private var isRunning = false
 
     init(configuration: [String: Any]) {
         self.configuration = configuration
     }
 
     func start() {
-        // TODO: call libxray start with a generated JSON config.
-        print("[V2rayN] XrayCoreProxy.start() - framework not integrated yet.")
+        guard let runtime = LibXrayRuntimeRegistry.current else {
+            print("[V2rayN] No LibXrayRuntime registered - falling back to no-forward mode.")
+            return
+        }
+        self.runtime = runtime
+
+        do {
+            let url = try XrayConfigBuilder.writeConfigFile(configuration)
+            configFileURL = url
+            try runtime.start(
+                configPath: url.path,
+                socksPort: XrayConfigBuilder.defaultSocksPort
+            )
+            isRunning = true
+            print("[V2rayN] xray core started with \(url.lastPathComponent)")
+        } catch {
+            isRunning = false
+            print("[V2rayN] Failed to start xray core: \(error.localizedDescription)")
+        }
     }
 
     func stop() {
-        // TODO: call libxray stop.
-        print("[V2rayN] XrayCoreProxy.stop() - framework not integrated yet.")
+        if isRunning { runtime?.stop() }
+        isRunning = false
+        runtime = nil
+        if let configFileURL {
+            try? FileManager.default.removeItem(at: configFileURL)
+        }
+        configFileURL = nil
     }
 
     func handle(ipPackets: [Data], protocols: [NSNumber]) {
-        // TODO: forward packets to the tun2socks / lwip stack provided by libxray.
+        guard isRunning, let runtime else { return }
+        for packet in ipPackets {
+            runtime.feed(ipPacket: packet)
+        }
     }
 }
