@@ -1,5 +1,5 @@
 import XCTest
-import ParserCore
+@testable import ParserCore
 
 final class SubscriptionParserTests: XCTestCase {
 
