@@ -131,7 +131,7 @@ private struct SubscriptionRow: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 if let date = subscription.lastUpdated {
-                    Text("更新于 \(date.formatted(date: .omitted, time: .shortTime))")
+                    Text("更新于 \(date.formatted(date: .omitted, time: .shortened))")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

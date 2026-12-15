@@ -171,8 +171,8 @@ enum SubscriptionParser {
                 protocolType: .shadowsocks,
                 address: address,
                 port: port,
-                cipher: String(credentials[..<separator]),
                 password: String(credentials[credentials.index(after: separator)...]),
+                cipher: String(credentials[..<separator]),
                 rawLink: link
             )
         }
@@ -195,8 +195,8 @@ enum SubscriptionParser {
             protocolType: .shadowsocks,
             address: address,
             port: port,
-            cipher: String(credentials[..<separator]),
             password: String(credentials[credentials.index(after: separator)...]),
+            cipher: String(credentials[..<separator]),
             rawLink: link
         )
     }
