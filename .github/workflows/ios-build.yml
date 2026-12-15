@@ -28,16 +28,18 @@ jobs:
 
       - name: Build Demo app for Simulator (compile check)
         run: |
+          status=0
           xcodebuild -project V2rayN.xcodeproj \
             -scheme V2rayNDemo \
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
-            build > /tmp/build.log 2>&1
-          status=$?
-          grep -E 'error:' /tmp/build.log | while IFS= read -r line; do echo "::error::$line"; done || true
-          grep -E 'warning:' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::warning::$line"; done || true
+            build > /tmp/build.log 2>&1 || status=$?
+          echo "xcodebuild exit code: $status"
+          echo "===== build diagnostics (last 80 lines) ====="
+          tail -80 /tmp/build.log || true
+          grep -E 'error:' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done || true
           exit $status
 
       - name: Run parser unit tests
@@ -47,18 +49,21 @@ jobs:
             echo "No available iPhone simulator found"
             exit 1
           fi
+          status=0
           xcodebuild test \
             -project V2rayN.xcodeproj \
             -scheme V2rayNDemo \
             -configuration Debug \
             -destination "id=$SIM_ID" \
-            CODE_SIGNING_ALLOWED=NO > /tmp/test.log 2>&1
-          status=$?
-          grep -E 'error:|failed|passed|FAILED|error ' /tmp/test.log | tail -40 || true
+            CODE_SIGNING_ALLOWED=NO > /tmp/test.log 2>&1 || status=$?
+          echo "xcodebuild test exit code: $status"
+          echo "===== test diagnostics (last 80 lines) ====="
+          tail -80 /tmp/test.log || true
           exit $status
 
       - name: Archive unsigned Demo app
         run: |
+          status=0
           xcodebuild -project V2rayN.xcodeproj \
             -scheme V2rayNDemo \
             -configuration Release \
@@ -66,9 +71,10 @@ jobs:
             -archivePath "$PWD/build/V2rayNDemo.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            archive > /tmp/archive.log 2>&1
-          status=$?
-          grep -E 'error:' /tmp/archive.log | while IFS= read -r line; do echo "::error::$line"; done || true
+            archive > /tmp/archive.log 2>&1 || status=$?
+          echo "xcodebuild archive exit code: $status"
+          echo "===== archive diagnostics (last 80 lines) ====="
+          tail -80 /tmp/archive.log || true
           exit $status
           mkdir -p build/ipa/Payload
           cp -R build/V2rayNDemo.xcarchive/Products/Applications/V2rayNDemo.app build/ipa/Payload/

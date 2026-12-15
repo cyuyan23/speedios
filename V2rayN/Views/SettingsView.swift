@@ -22,7 +22,10 @@ struct SettingsView: View {
 
                 Section("代理核心") {
                     LabeledContent("当前核心", value: "Mock（演示）")
-                    Toggle("演示模式（不接管系统流量）", isOn: $store.isDemoMode)
+                    Toggle("演示模式（不接管系统流量）", isOn: Binding(
+                        get: { store.isDemoMode },
+                        set: { store.isDemoMode = $0 }
+                    ))
                     Text("演示模式下隧道不会接管默认路由，因此即使未接入真实代理核心，也不会让设备断网。接入 libxray 后可关闭此开关。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
