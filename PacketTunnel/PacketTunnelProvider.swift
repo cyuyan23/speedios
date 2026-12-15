@@ -6,12 +6,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var core: CoreProxy?
     private var isReadingPackets = false
 
-    override func startTunnel(options: [String: Any]?, completionHandler: @escaping (Error?) -> Void) {
+    // NEPacketTunnelProvider declares options as [String : NSObject]? in the iOS SDK.
+    override func startTunnel(options: [String : NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         // The node config is persisted in NETunnelProviderProtocol.providerConfiguration.
         // startVPNTunnel(options:) also passes it; merge both so the extension always
         // has the selected node regardless of how the tunnel was started.
-        var configuration = (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration ?? [:]
-        if let options { configuration.merge(options) { _, new in new } }
+        var configuration: [String: Any] =
+            (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration ?? [:]
+        if let options {
+            for (key, value) in options { configuration[key] = value }
+        }
 
         let fullTunnel = configuration["fullTunnel"] as? Bool ?? false
         let remoteAddress = configuration["address"] as? String ?? "127.0.0.1"
@@ -39,7 +43,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         proxyCore.start()
         core = proxyCore
 
-        setNetworkSettings(settings) { [weak self] error in
+        setTunnelNetworkSettings(settings) { [weak self] error in
             guard let self else {
                 proxyCore.stop()
                 completionHandler(error)

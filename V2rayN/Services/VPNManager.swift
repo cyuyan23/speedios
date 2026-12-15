@@ -79,11 +79,16 @@ final class VPNManager: ObservableObject {
         let reloaded = try await loadManagers()
         manager = reloaded.first { providerIdentifier(of: $0) == AppConstants.providerBundleIdentifier } ?? target
 
+        // NEVPNConnection.startVPNTunnel(options:) uses [String : NSObject]?;
+        // bridge the Swift value types (Bool/Int/String) to NSObject subclasses.
+        let nsOptions = configuration.reduce(into: [String: NSObject]()) { result, pair in
+            result[pair.key] = pair.value as? NSObject ?? NSNull()
+        }
         do {
             // `options` is handed to NEPacketTunnelProvider.startTunnel(options:).
             // Pass the node config so the extension can build its xray config even
             // before it reads protocolConfiguration.
-            try manager?.connection.startVPNTunnel(options: configuration)
+            try manager?.connection.startVPNTunnel(options: nsOptions)
         } catch {
             lastError = error.localizedDescription
             throw error
